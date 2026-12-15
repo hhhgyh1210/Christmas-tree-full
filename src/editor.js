@@ -140,11 +140,12 @@
       const image = new Image();
       image.src = url;
       await image.decode();
-      const ratio = Math.min(1, 720 / Math.max(image.naturalWidth, image.naturalHeight));
+      const ratio = Math.min(1, 1440 / Math.max(image.naturalWidth, image.naturalHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
       const context = canvas.getContext('2d');
+      context.imageSmoothingQuality = 'high';
       context.fillStyle = '#fff8ec';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -202,7 +203,7 @@
     if (!assetsRequest) {
       assetsRequest = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'generated/editor-assets.js?v=hand4';
+        script.src = 'generated/editor-assets.js?v=meteor1';
         script.onload = () => {
           if (window.noelExportAssets?.scene) resolve(window.noelExportAssets);
           else reject(new Error('作品资源包格式有误。'));
@@ -437,7 +438,7 @@
       playPreview(frame.srcdoc);
     } else {
       document.dispatchEvent(new Event('noel:preview-start'));
-      frame.src = 'scene.html?v=hand4-replay';
+      frame.src = 'scene.html?v=meteor1-replay';
     }
   });
   form.addEventListener('submit', event => {

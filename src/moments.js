@@ -145,6 +145,89 @@ const noelMoments = (() => {
     }
   }
 
+  async function sendMeteor(caption) {
+    // Sample the real line breaks so each character sheds light from its own
+    // position, including multi-line wishes on a phone.
+    const range=document.createRange(), dots=[];
+    const text=caption.firstChild;
+    let offset=0;
+    for(const ch of text.data) {
+      range.setStart(text,offset);
+      offset+=ch.length;
+      range.setEnd(text,offset);
+      if(!ch.trim()) continue;
+      const box=range.getBoundingClientRect();
+      const count=Math.max(12,Math.min(55,580/text.length));
+      for(let i=0;i<count;i++) dots.push({
+        x:(box.x+box.width*random())/innerWidth, y:(box.y+box.height*(.23+.54*random()))/innerHeight,
+        drift:random()-.5, delay:random()*.12, size:3+random()*6
+      });
+    }
+    const dust=Array.from({length:190},()=>({age:random(),dy:random()-.5,size:2+random()*6}));
+    const hold=1.65+Math.min(2.6,text.length*.05);
+    const duration=hold+2.75;
+    await animate(document.body,duration*1000,(c,t)=>{
+      const w=innerWidth,h=innerHeight,s=Math.min(w,h);
+      const time=t*duration, gather=time-hold;
+      const fly=(gather-1.03)/1.45;
+      const entrance=smooth(clamp(time*3.3));
+      caption.style.opacity=entrance*(1-smooth(clamp(gather*2.3)));
+      c.fillStyle='rgba(6,3,17,'+(.73*entrance*(1-smooth(clamp((gather-.75)/1.54))))+')';
+      c.fillRect(0,0,w,h);
+      if(gather<0) return;
+      c.globalCompositeOperation='lighter';
+      const x0=.5*w,y0=.49*h;
+      if(fly<=0) for(const d of dots) {
+        const k=smooth(clamp((gather-d.delay)/.91));
+        const curl=Math.sin(Math.PI*k)*d.drift*s;
+        const x=mix(d.x*w,x0,k)+curl*.065;
+        const y=mix(d.y*h,y0,k)+curl*.22-.035*s*Math.sin(Math.PI*k);
+        c.globalAlpha=clamp((gather-d.delay)*4)*(1-k)*.95;
+        c.drawImage(d.drift<-.22?pink:gold,x-d.size/2,y-d.size/2,d.size,d.size);
+      }
+      // The head accelerates along a shallow arc. Draw the tail by sampling
+      // earlier positions on that same path, even on a slow frame.
+      const path=u=>{
+        const q=Math.max(0,u)**1.56;
+        return [x0+w*.61*q,y0-h*(.52*q-.13*q*q)];
+      };
+      const [x,y]=path(fly);
+      const glow=smooth(clamp((gather-.56)/.45))*(1-smooth(clamp((fly-.89)/.29)));
+      if(fly>0) {
+        c.lineCap='round';
+        for(const [width,color] of [[13,'#ff86ad'],[4,'#ffb876'],[1.5,'#fff9da']]) {
+          c.strokeStyle=color;
+          for(let i=0;i<52;i++) {
+            const a=i/52;
+            if(a*.36>fly) break;
+            c.lineWidth=width*(1-a);
+            c.globalAlpha=glow*(1-a)**2*(width>5?.17:.85);
+            c.beginPath();
+            c.moveTo(...path(fly-a*.36));
+            c.lineTo(...path(fly-(i+1)*.36/52));
+            c.stroke();
+          }
+        }
+        for(const d of dust) {
+          if(d.age*.47>fly) continue;
+          const [px,py]=path(fly-d.age*.47);
+          c.globalAlpha=glow*(1-d.age)*(.7+.3*Math.sin(d.age*80+time*13));
+          c.drawImage(d.dy<0?gold:pink,px,py+d.dy*s*.09*d.age,d.size,d.size);
+        }
+      }
+      const radius=Math.min(64,s*.088)*glow;
+      c.globalAlpha=glow;
+      c.drawImage(gold,x-radius,y-radius,2*radius,2*radius);
+      c.fillStyle='#fffbe8';
+      c.beginPath();
+      for(let i=0;i<8;i++) {
+        const r=radius*(i%2?.085:.71), a=i*Math.PI/4;
+        c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+      }
+      c.fill();
+    });
+  }
+
   async function celebrate(message,heart=true) {
     if (busy || !message || document.querySelector('dialog[open]')) return;
     busy = true;
@@ -153,8 +236,19 @@ const noelMoments = (() => {
     caption.setAttribute('role','status');
     caption.textContent=message;
     document.body.append(caption);
+    if(!heart) {
+      try {
+        if(reduced.matches) {
+          caption.style.boxShadow='0 0 0 100vmax #060311bb';
+          caption.style.background='#060311bb';
+          await new Promise(resolve=>setTimeout(resolve,4400));
+        }
+        else await sendMeteor(caption);
+      } finally {caption.remove();busy=false;}
+      return;
+    }
     const effect=new AbortController();
-    if(heart) document.addEventListener('noel:ok',()=>effect.abort(),{signal:effect.signal});
+    document.addEventListener('noel:ok',()=>effect.abort(),{signal:effect.signal});
     const w=innerWidth,h=innerHeight,r=Math.min(w,h)*.39;
     const points=Array.from({length:1100},()=>{
       const a=random()*Math.PI*2, s=1-(random()**3)*.21;
@@ -174,8 +268,7 @@ const noelMoments = (() => {
           const x=mix(d.dx,w/2+r*d.x*pulse,f);
           const y=mix(d.dy,h*.45+r*d.y*pulse,f);
           c.globalAlpha=fade*(.35+.62*d.k);
-          if(heart)c.drawImage(d.k<.88?pink:gold,x,y,d.size,d.size);
-          else if(d.k<.45)c.drawImage(gold,d.dx,d.dy-(reduced.matches?0:t*h*.4),d.size,d.size);
+          c.drawImage(d.k<.88?pink:gold,x,y,d.size,d.size);
         }
       },effect.signal);
     } finally {effect.abort();caption.remove();busy=false;}
@@ -279,6 +372,7 @@ const noelMoments = (() => {
   }
 
   function wish() {
+    if(busy) return;
     const pane=modal('流星许愿');
     const form=document.createElement('form');
     form.innerHTML='<h2>向流星许个愿</h2><input aria-label="心愿" maxlength="64" placeholder="愿……" required><footer><small>只在这片星空中短暂显示</small><button class="send">送往星空</button></footer>';

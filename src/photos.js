@@ -3,16 +3,47 @@ const noelPhotoFrames = (() => {
   const photos = data ? JSON.parse(data.textContent) : [];
 
   const frames = [];
+  // Each step is one equal sector around the trunk. Choose the order from
+  // bottom to top so adjacent prints do not collect on the same ribbon turn.
+  const sectors = [[], [0], [0,1], [1.75,-.25,.75], [2.12,3.12,.12,1.12],
+    [2.75,-.25,.75,3.75,1.75], [3.4,.4,4.4,1.4,5.4,2.4]];
+  function anchors(paths,clearGift=false) {
+    const n=photos.length, tau=2*Math.PI;
+    const high = clearGift && n >= 4;
+    const spacing = Math.min(.2,(high ? .48 : .56)/Math.max(1,n-1));
+    return photos.map((photo,i)=>{
+      const angle=Math.PI/2 + tau*sectors[n][i]/n;
+      const target=(high ? .58 : .5)+(i-(n-1)/2)*spacing;
+      // Solve phase + height * rate = angle (mod 2π) on the nearest strand.
+      let best;
+      paths.forEach(([phase,rate],id)=>{
+        const turn=Math.round((phase+target*rate-angle)/tau);
+        const height=(angle+tau*turn-phase)/rate;
+        if(!best || Math.abs(height-target)<Math.abs(best.height-target)) best={photo,height,id};
+      });
+      return best;
+    });
+  }
+
+  // Keep the print readable at the sides. Dense branches hide the far arc,
+  // while the open spiral allows smaller prints to be seen through the gaps.
+  function faceCamera(holder,angle,dense=false) {
+    const depth=Math.sin(angle);
+    const amount=THREE.MathUtils.smoothstep(depth,-.46,.08);
+    holder.rotation.y=.43*Math.cos(angle);
+    holder.scale.multiplyScalar(dense ? amount : .76+.24*amount);
+    if(!holder.scale.x) holder.visible=false;
+  }
   function photoFactory() {
     const loader = new THREE.TextureLoader();
     const face = new THREE.PlaneGeometry(1, 1);
-    const edge = new THREE.MeshStandardMaterial({ color: 0xc39b63, metalness: 0.36, roughness: 0.48 });
+    const edge = new THREE.MeshBasicMaterial({ color: 0xcda675 });
     return photo => {
       const group = new THREE.Group();
       group.name = 'photo-frame';
       frames.push({group,photo});
-      const width = 0.53 * Math.min(1, Math.max(0.70, photo.aspect));
-      const height = 0.53 * Math.min(1, Math.max(0.70, 1 / photo.aspect));
+      const width = 0.60 * Math.min(1, Math.max(0.58, photo.aspect));
+      const height = 0.60 * Math.min(1, Math.max(0.58, 1 / photo.aspect));
       const centerY = -height / 2;
       const surround = new THREE.Mesh(new THREE.BoxGeometry(width + 0.042, height + 0.042, 0.035), edge);
       surround.position.y = centerY;
@@ -25,6 +56,7 @@ const noelPhotoFrames = (() => {
       const imageHeight = imageWidth / photo.aspect;
       const texture = loader.load(photo.src);
       texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 4;
       const print = new THREE.MeshBasicMaterial({ map: texture });
       for (const side of [-1, 1]) {
         const image = new THREE.Mesh(face, print);
@@ -129,5 +161,5 @@ const noelPhotoFrames = (() => {
     }
   }
 
-  return { photos, frames, makeFrame, hang, setup, update };
+  return { photos, frames, makeFrame, hang, setup, update, anchors, faceCamera };
 })();

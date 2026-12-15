@@ -200,18 +200,18 @@ const noelSilver = (() => {
     const makeBell = bellFactory();
     const makeBulb = bulbFactory();
     const makeSnowflake = snowflakeFactory();
-    const { photos, makeFrame } = noelPhotoFrames;
-    const photoSlots = [3, 10, 15, 16, 21, 28];
+    const slots = noelPhotoFrames.anchors([[helix.phase,-helix.turns*TAU]]);
     const hook = new THREE.LineBasicMaterial({ color: 0xc6a46b });
     const strand = [new THREE.Vector3(0, 0.085, 0), new THREE.Vector3(0, 0, 0)];
     const decorations = Array.from({ length: 32 }, (_, i) => {
-      const photo = photos[photoSlots.indexOf(i)];
-      const item = photo ? makeFrame(photo) : i % 5 === 2 ? makeBell() : i % 7 === 4 ? makeSnowflake() : makeBulb(i);
+      const slot = slots.find(s=>Math.round((s.height-.045)/.028)===i);
+      const photo = slot?.photo;
+      const item = photo ? noelPhotoFrames.makeFrame(photo) : i % 5 === 2 ? makeBell() : i % 7 === 4 ? makeSnowflake() : makeBulb(i);
       const angle = i * 1.618;
       const holder = new THREE.Group();
       holder.add(item, wire(strand, hook));
       scene.add(holder);
-      return { holder, item, angle, photo, height: 0.045 + i * 0.028 };
+      return { holder, item, angle, photo, height: slot?.height ?? 0.045 + i * 0.028 };
     });
 
     const starPoint = new THREE.Vector3();
@@ -271,7 +271,7 @@ const noelSilver = (() => {
           const facing = helix.phase - height * helix.turns * TAU - yaw;
           holder.position.x += 0.079 * Math.cos(facing);
           holder.position.z += 0.079 * Math.sin(facing);
-          holder.rotation.y = Math.PI / 2 - facing;
+          noelPhotoFrames.faceCamera(holder,facing);
         }
         item.rotation.z = motion * (0.085 + 0.23 * (1 - appear)) * Math.sin(time * 2.2 + angle);
       }

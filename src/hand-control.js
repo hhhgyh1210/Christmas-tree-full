@@ -133,11 +133,70 @@ const noelHands = (() => {
   // Keep pointer clicks on the control panel out of the scene's drag handler.
   host.addEventListener('pointerdown', event => event.stopPropagation());
 
-  let lastWish=-1, wishTimer;
+  let lastWish=-1, wishTimer, burstFrame;
   function clearWish() {
     clearTimeout(wishTimer);
+    cancelAnimationFrame(burstFrame);
     $('wish').hidden=true;
-    $('wish').querySelectorAll('i').forEach(s=>s.remove());
+    $('wish').getAnimations().forEach(effect=>effect.cancel());
+    $('wish').querySelector('canvas')?.remove();
+  }
+  function fireworks(box) {
+    // One short-lived canvas for both shells, with a bright core and falling trails.
+    const canvas=document.createElement('canvas');
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:-1';
+    canvas.setAttribute('aria-hidden','true');
+    box.append(canvas);
+    const c=canvas.getContext('2d');
+    const light=document.createElement('canvas');
+    light.width=light.height=32;
+    const glow=light.getContext('2d'),gradient=glow.createRadialGradient(16,16,0,16,16,16);
+    gradient.addColorStop(0,'#fffcec');
+    gradient.addColorStop(.22,'#ffdf9fab');
+    gradient.addColorStop(1,'#ff84b700');
+    glow.fillStyle=gradient;
+    glow.fillRect(0,0,32,32);
+    const sparks=Array.from({length:192},(_,i)=>{
+      const a=i*2.4, reach=i%4===0?.35+Math.random()*.28:.72+Math.random()*.28;
+      return {side:i%2,x:Math.cos(a)*reach,y:Math.sin(a)*reach,
+        color:['#ffd5a3','#ff9dcb','#ffeed9','#ffe1b1','#ffa6bd'][i%5],
+        life:1.45+Math.random()*.62, size:1+Math.random()*1.55};
+    });
+    const start=performance.now();
+    function paint(now) {
+      const time=(now-start)/1000;
+      const w=innerWidth,h=innerHeight,r=Math.min(w*.29,h*.315),dpr=Math.min(devicePixelRatio,1.5);
+      if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)) {
+        canvas.width=w*dpr;canvas.height=h*dpr;c.scale(dpr,dpr);
+      }
+      c.clearRect(0,0,w,h);
+      c.lineCap='round';
+      c.globalCompositeOperation='lighter';
+      for(const s of sparks) {
+        const age=time-s.side*.44, u=age/s.life;
+        if(u<0||u>=1) continue;
+        const x=w*(s.side?.71:.29), y=h*(s.side?.335:.285);
+        const t=Math.max(0,u-.17);
+        const reach=v=>r*(1-Math.exp(-4.2*v));
+        const px=x+reach(u)*s.x, py=y+reach(u)*s.y+r*.43*u*u;
+        c.globalAlpha=(1-u*u)*.8;
+        c.lineWidth=s.size*.83;
+        c.strokeStyle=s.color;
+        c.beginPath();
+        c.moveTo(x+reach(t)*s.x,y+reach(t)*s.y+r*.43*t*t);
+        c.lineTo(px,py);
+        c.stroke();
+        c.globalAlpha=(1-u*u)*(.72+.28*Math.sin(41*u+s.x*9));
+        c.fillStyle=s.color;
+        const size=s.size*7;
+        c.drawImage(light,px-size/2,py-size/2,size,size);
+        c.beginPath();
+        c.arc(px,py,s.size*(1-.6*u),0,Math.PI*2);
+        c.fill();
+      }
+      if(time<2.55) burstFrame=requestAnimationFrame(paint);
+    }
+    burstFrame=requestAnimationFrame(paint);
   }
   function showWish() {
     clearWish();
@@ -148,18 +207,7 @@ const noelHands = (() => {
     box.querySelector('small').textContent=en;
     box.hidden=false;
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      for (let i=0; i<96; i++) {
-        const spark=document.createElement('i');
-        const a=i*2.4, r=(.4+Math.random()*.6)*Math.min(innerWidth,innerHeight)*.17;
-        const x=Math.cos(a)*r, y=Math.sin(a)*r;
-        spark.style.cssText='position:absolute;left:'+ (i%2?67:33)+'%;top:'+(i%2?32:26)+'%;width:3px;height:3px;border-radius:50%;background:#fff4e7;box-shadow:0 0 7px #ffaece';
-        box.append(spark);
-        spark.animate([
-          {opacity:1,transform:'translate(0,0)'},
-          {opacity:.9,transform:'translate('+x*.86+'px,'+y*.86+'px)',offset:.45},
-          {opacity:0,transform:'translate('+x+'px,'+(y+42)+'px)'}
-        ],{duration:1300+Math.random()*450,delay:(i%2)*420,fill:'both'});
-      }
+      fireworks(box);
       box.animate([{opacity:0},{opacity:1,offset:.14},{opacity:1,offset:.8},{opacity:0}],{duration:3000});
     }
     wishTimer=setTimeout(clearWish,3000);

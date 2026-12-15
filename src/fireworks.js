@@ -7,7 +7,6 @@ const noelFireworks = (() => {
   const ready = 8.18;
   const orbits = [[0.92, 26.95], [0.48, -24.80], [3.18, 23.25], [4.20, -26.20]];
   const trails = orbits.length;
-  const photoHeights = [0.17, 0.31, 0.43, 0.54, 0.66, 0.76];
   const displays = [
     [0.08, -1.69, 2.82, 0.62, 1.00, 0.32],
     [0.33, 1.74, 4.46, -0.42, 0.86, 0.96],
@@ -380,23 +379,9 @@ const noelFireworks = (() => {
         [spread(0.13), spread(0.14), spread(0.10), 7.9 + random() ** 1.5 * 13.2],
         [hue.r, hue.g, hue.b, random() * TAU]];
     });
-    const photos = noelPhotoFrames.photos.map((photo, index) => {
-      const desiredHeight = photoHeights[index];
-      const side = index % 2 ? 0.43 : -0.43;
-      function score([[height, id]]) {
-        const [phase, rate] = orbits[id];
-        const angle = phase + height * rate;
-        const x = Math.cos(angle);
-        return Math.abs(height - desiredHeight) * 9 + Math.abs(x - side) * 0.65
-          + (x * side < 0.08 ? 0.20 : 0) + (Math.sin(angle) < 0 ? 0.90 : 0);
-      }
-      const chosen = lightSamples.reduce((best, sample, i) => {
-        const rank = score(sample);
-        return rank < best.rank ? { i, rank } : best;
-      }, { i: 0, rank: Infinity });
-      const [[[height, id], [offset, lift, tangent]]] = lightSamples.splice(chosen.i, 1);
-      return { holder: noelPhotoFrames.hang(photo, scene), height, id, offset, lift, tangent };
-    });
+    const photos = noelPhotoFrames.anchors(orbits).map(({photo,height,id})=>({
+      holder:noelPhotoFrames.hang(photo,scene),height,id
+    }));
     const lights = makePoints('fireworks-colored-lights', 1, lightSamples.length, i => lightSamples[i]);
     const heads = makePoints('fireworks-meteors', 2, trails * 160, i => {
       const index = i % 160;
@@ -447,7 +432,7 @@ const noelFireworks = (() => {
 
     function update(elapsed, motion) {
       lines.visible = dust.visible = lights.visible = elapsed >= launch;
-      for (const { holder, height, id, offset, lift, tangent } of photos) {
+      for (const { holder, height, id } of photos) {
         const fraction = clamp((elapsed - launch - id * 0.095) / (4.86 - id * 0.075), 0, 1);
         const front = lerp(fraction, smoothstep(fraction, 0, 1), 0.31);
         const appear = smoothstep(front, height + 0.008, height + 0.087);
@@ -456,15 +441,15 @@ const noelFireworks = (() => {
         const [phase, rate] = orbits[id];
         const angle = phase + height * rate - engine.sceneYaw.value;
         const radius = (0.045 + 2.32 * (1 - height) ** 0.94)
-          * (1 + 0.038 * Math.sin(angle * 2 + id * 1.75) * (1 - height)) + offset + 0.09;
+          * (1 + 0.038 * Math.sin(angle * 2 + id * 1.75) * (1 - height)) + 0.09;
         holder.position.set(
-          radius * Math.cos(angle) - Math.sin(angle) * tangent,
-          lerp(0.38 + id * 0.115, 5.56, height) + 0.045 * Math.sin(angle + id) * (1 - height) + lift,
-          radius * Math.sin(angle) + Math.cos(angle) * tangent
+          radius * Math.cos(angle),
+          lerp(0.38 + id * 0.115, 5.56, height) + 0.045 * Math.sin(angle + id) * (1 - height),
+          radius * Math.sin(angle)
         );
-        holder.rotation.set(0, Math.PI / 2 - angle,
-          Math.sin(engine.clock.value * 2.26 + height * 48) * 0.075 * motion);
+        holder.rotation.z = Math.sin(engine.clock.value * 2.26 + height * 48) * 0.075 * motion;
         holder.scale.setScalar(appear * lerp(1.16, 0.69, height));
+        noelPhotoFrames.faceCamera(holder,angle);
       }
       heads.visible = Boolean(motion) && elapsed >= launch && elapsed < crownTime + 0.10;
       bursts.visible = Boolean(motion) && elapsed >= displays[0][0] && elapsed < 9.13;

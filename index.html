@@ -135,7 +135,7 @@
     }
     window.addEventListener('message', letterOpened);
   </script>
-  <iframe src="scene.html?v=hand4#letter" id="preview" title="圣诞作品预览" allow="autoplay"></iframe>
+  <iframe src="scene.html?v=meteor1#letter" id="preview" title="圣诞作品预览" allow="autoplay"></iframe>
 <button id="show-panel" type="button" class="quiet work-toggle" aria-controls="work-panel" aria-expanded="false">工作面板</button>
 <aside id="work-panel" class="work-panel" hidden aria-label="工作面板">
   <div class="panel-heading">
@@ -291,8 +291,8 @@
       <label for="secret">比心彩蛋</label>
       <input id="secret" type="text" maxlength="44" value="圣诞快乐，愿你平安顺遂。">
       <p class="hint">单手交叉拇指和食指比心，或连续轻点树顶两次，显示这句话。留空可关闭。</p>
-      <label class="check"><input type="checkbox" id="wish-star">开启流星许愿</label>
-      <p class="hint">收信人写下的心愿只在星空中短暂显示。</p>
+      <label class="check"><input type="checkbox" id="wish-star" checked>开启流星许愿</label>
+      <p class="hint">心愿会化作一颗流星划过夜空，文字只短暂显示，不会保存。</p>
       <label class="check"><input type="checkbox" id="countdown">显示纪念日倒计时</label>
       <div id="date-options" hidden>
         <label for="event-name">纪念日名称</label>
@@ -310,7 +310,7 @@
     <div class="draft-row"><span id="draft-status" role="status">草稿仅保存在本机</span><button id="clear-draft" type="button">清除草稿</button></div>
   </form>
 </aside>
-<script src="src/hand-control.js?v=hand4"></script>
-<script src="src/editor.js?v=hand4" defer></script>
+<script src="src/hand-control.js?v=meteor1"></script>
+<script src="src/editor.js?v=meteor1" defer></script>
 </body>
 </html>

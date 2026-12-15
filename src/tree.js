@@ -1405,6 +1405,15 @@
     renderer.setRenderTarget(null);
     screenQuad.material = composite;
     renderer.render(screenScene, screenCamera);
+    // Print directly in output color space after light scattering and bloom.
+    if (noelPhotoFrames.frames.some(({group})=>group.parent.visible)) {
+      renderer.autoClear = false;
+      camera.layers.set(2);
+      renderer.clearDepth();
+      renderer.render(scene, camera);
+      camera.layers.set(0);
+      renderer.autoClear = true;
+    }
   }
 
   const gift = new THREE.Group();
@@ -1476,14 +1485,15 @@
     if (object.isLight) object.layers.enable(1);
   });
   const silverOrnaments = silver && silver.create(scene, camera, TREE_BOTTOM, TREE_TOP);
-  const heartPhotoSlots = [0.190, 0.242, 0.438, 0.481, 0.658, 0.721];
-  const heartPhotos = nonHeartTemplate ? [] : noelPhotoFrames.photos.map((photo, index) => ({
-    holder: noelPhotoFrames.hang(photo, scene), height: heartPhotoSlots[index]
-  }));
+  const heartPhotos = nonHeartTemplate ? [] : noelPhotoFrames.anchors([[RIBBON_PHASE,-RIBBON_TURNS*TAU]],true)
+    .map(({photo,height})=>({holder:noelPhotoFrames.hang(photo,scene),height}));
   const fireworksShow = fireworks && fireworks.create(scene, camera, {
     clock, intro, motion, sceneYaw, screenSize, pixelScale, pointScale, particleZoom, brush, brushActive
   }, mobileQuality);
   if (nonHeartTemplate) gift.visible = false;
+  for (const {group} of noelPhotoFrames.frames) {
+    group.parent.traverse(object=>object.layers.set(2));
+  }
 
   // Reveal the actual closed gift under the stardust without advancing the tree clock.
   let giftStaged = false;
@@ -1522,9 +1532,9 @@
         lerp(TREE_BOTTOM, TREE_TOP - 0.11, height) + lift - 0.05,
         (radius + 0.10) * Math.sin(angle)
       );
-      holder.rotation.set(0, Math.PI / 2 - angle,
-        motion.value * Math.sin(clock.value * 2.4 + height * 27) * 0.072);
+      holder.rotation.z = motion.value * Math.sin(clock.value * 2.4 + height * 27) * 0.072;
       holder.scale.setScalar(appear * lerp(1.19, 0.78, height));
+      noelPhotoFrames.faceCamera(holder,angle,true);
     }
   }
 
@@ -1631,13 +1641,20 @@
 
   let start;
   let greetingStarted = false;
+  let turn = 0, previousTime = 0;
   function frame(now) {
     if (!holding) start ??= now;
     if (!holding) checkCameraLoad(now);
     noelInput.update(now);
     motion.value = reducedMotion.matches && !holding ? 0 : 1;
     clock.value = motion.value && !holding ? (now - start) / 1000 : 0;
-    sceneYaw.value = noelInput.yaw * 0.73 + 0.27 * Math.sin(clock.value * 0.30);
+    const showcasing = noelPhotoFrames.photos.length > 1 && motion.value;
+    if (showcasing && clock.value > ready && !noelInput.dragging && !noelInput.browsing &&
+        !document.querySelector('dialog[open]')) {
+      turn += Math.min(80,now-previousTime) * TAU / 36000;
+    }
+    previousTime = now;
+    sceneYaw.value = noelInput.yaw * 0.73 + (showcasing ? turn : 0.27 * Math.sin(clock.value * 0.30));
     intro.value = motion.value ? clock.value : ready;
     const elapsed = intro.value;
     if (fireworks || Math.abs(appliedZoom - noelInput.zoom) > 0.0001 ||
