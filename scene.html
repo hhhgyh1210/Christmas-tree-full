@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-typing="true" data-secret="圣诞快乐，愿你平安顺遂。">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Merry Christmas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/letter.css">
+<link rel="stylesheet" href="src/moments.css">
+<style>
+  :root{
+    --bg:#07070c;
+    --pink:#ff9ec4;
+    --pink-soft:#ffc2da;
+    --white:#fff5f9;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--white);
+    font-family:"Noto Serif SC", "Songti SC", STSong, SimSun, serif;
+    overflow:hidden;
+  }
+  #sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;}
+  :root[data-tree-template="fireworks"]{
+    --bg:#07070b;
+    --pink:#ffc66e;
+    --pink-soft:#ffdb9d;
+    --white:#fff4da;
+  }
+  [data-tree-template="fireworks"][data-tree-theme="rose"]{--pink:#f181b2;--pink-soft:#ffc7de;}
+  [data-tree-template="fireworks"][data-tree-theme="ice"]{--pink:#83caff;--pink-soft:#c4e7ff;}
+  [data-tree-template="fireworks"][data-tree-theme="pine"]{--pink:#70cf9a;--pink-soft:#b3f5d0;}
+  [data-tree-template="fireworks"][data-tree-theme="festive"]{--pink:#bdadff;--pink-soft:#ffdda2;}
+  [data-tree-template="fireworks"] #sky{filter:sepia(.72);opacity:.66;}
+  #sound-toggle{
+    position:fixed;
+    right:max(14px,env(safe-area-inset-right));
+    bottom:max(14px,env(safe-area-inset-bottom));
+    z-index:2;
+    min-height:44px;
+    padding:0 14px;
+    border:1px solid #c68da77d;
+    border-radius:8px;
+    background:#171019bd;
+    color:var(--pink-soft);
+    font:500 13px "Noto Serif SC",serif;
+    cursor:pointer;
+  }
+  #sound-toggle:hover,#sound-toggle:focus-visible{border-color:var(--pink-soft);color:var(--white);}
+  .stage{
+    position:relative;
+    isolation:isolate;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:2vw;
+    width:100%;
+    height:100vh;
+    padding:3vh 4vw;
+  }
+
+  .handwriting-panel{
+    position:relative;
+    z-index:1;
+    flex:1 1 26%;
+    max-width:420px;
+    min-width:0;
+    pointer-events:none;
+  }
+  #handwritten-greeting{
+    display:block;
+    width:100%;
+    aspect-ratio:438 / 239;
+    filter:drop-shadow(0 0 5px #f8a4c950) drop-shadow(0 0 18px #df7eb228);
+  }
+  [data-tree-template="fireworks"] #handwritten-greeting{
+    filter:drop-shadow(0 0 7px color-mix(in srgb,var(--pink) 54%,transparent));
+  }
+
+  /* ===== 中间：画布 ===== */
+  .canvas-wrap{
+    flex:1.4 1 46%;
+    min-width:0;
+    height:100%;
+    position:relative;
+  }
+  #scene{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:100vw;
+    height:100vh;
+    height:100dvh;
+    transform:translate(-50%,-50%);
+    display:block;
+    touch-action:none;
+  }
+
+  .wish-panel{
+    position:relative;
+    z-index:1;
+    flex:1 1 26%;
+    max-width:420px;
+    min-width:0;
+    text-align:left;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .72s ease;
+  }
+  .wish-panel.revealed{opacity:1;visibility:visible;}
+  .poem-window{
+    height:clamp(220px,44vh,386px);
+    overflow:hidden;
+    --poem-mask:linear-gradient(transparent,#000 8%,#000 88%,transparent);
+    -webkit-mask-image:var(--poem-mask);
+    mask-image:var(--poem-mask);
+  }
+  .poem-track{animation:scroll-poem var(--poem-duration,54s) linear infinite paused;}
+  .revealed .poem-track{animation-play-state:running;animation-delay:1.25s;}
+  .poem-window:focus-visible .poem-track{animation-play-state:paused;}
+  @media (hover:hover) and (pointer:fine){
+    .poem-window:hover .poem-track{animation-play-state:paused;}
+  }
+  .poem-copy{
+    font-size:clamp(14px,1.29vw,18px);
+    font-weight:300;
+    line-height:1.95;
+    color:#f2e4ec;
+    padding:32px 0 68px;
+  }
+  .poem-copy p{margin:0 0 1.65em;}
+  .poem-copy .wish-to{color:var(--pink-soft);font-size:1.15em;margin-bottom:.55em;letter-spacing:.06em;}
+  .poem-copy .wish-salute{color:var(--white);font-weight:400;}
+  @keyframes scroll-poem{to{transform:translateY(-50%);}}
+  @media (prefers-reduced-motion:reduce){
+    .poem-track{animation:none;}
+    .poem-window{overflow:auto;-webkit-mask-image:none;mask-image:none;}
+    .poem-copy[aria-hidden="true"]{display:none;}
+    .wish-panel{transition:none;}
+  }
+
+  @media (max-width:880px) and (orientation:landscape){
+    body{overflow-x:hidden;overflow-y:auto;}
+    .stage{flex-direction:column;justify-content:center;height:auto;min-height:100vh;gap:3vh;padding:4vh 6vw;}
+    .handwriting-panel,.wish-panel{max-width:420px;width:100%;}
+    .handwriting-panel{margin-top:-2.2vh;}
+    .wish-panel{text-align:center;}
+    .canvas-wrap{order:-1;width:100%;height:60vh;height:60svh;flex:none;}
+    #scene{height:100%;}
+  }
+
+  @media (orientation:portrait){
+    .stage{
+      display:block;
+      height:100vh;
+      height:100dvh;
+      padding:0;
+    }
+    .canvas-wrap{position:absolute;inset:0;}
+    #scene{inset:0;width:100%;height:100%;transform:none;}
+    .handwriting-panel,.wish-panel{
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+    }
+    .handwriting-panel{
+      top:max(10px,env(safe-area-inset-top));
+      width:min(85%,420px);
+    }
+    .wish-panel{
+      bottom:max(12px,calc(env(safe-area-inset-bottom) + 8px));
+      width:min(90%,420px);
+      text-align:center;
+    }
+    #sound-toggle ~ .stage .wish-panel{
+      bottom:max(62px,calc(env(safe-area-inset-bottom) + 50px));
+    }
+    .wish-panel.tree-ready{opacity:1;visibility:visible;}
+    .wish-panel[aria-hidden="true"]{display:none;}
+    .tree-ready .poem-track{animation-play-state:running;animation-delay:0s;}
+    .poem-window{
+      --poem-height:clamp(130px,23vh,215px);
+      --poem-height:clamp(130px,23dvh,215px);
+      height:var(--poem-height);
+      background:radial-gradient(ellipse at center,#080910b3 2%,#08091073 56%,transparent 86%);
+    }
+    .poem-copy{
+      min-height:var(--poem-height);
+      padding:17px 10% 38px;
+      font-size:clamp(15px,3.8vw,18px);
+      font-weight:400;
+      text-shadow:0 1px 5px #080910,0 2px 12px #080910;
+    }
+    .poem-copy p{margin-bottom:1em;}
+    .tree-ready .poem-window:focus-visible .poem-track{animation-play-state:paused;}
+  }
+  @media (orientation:portrait) and (prefers-reduced-motion:no-preference){
+    .wish-panel{pointer-events:none;}
+  }
+  @media (orientation:portrait) and (prefers-reduced-motion:reduce){
+    .poem-window{touch-action:pan-y;overscroll-behavior:contain;}
+  }
+</style>
+<script src="generated/defaults.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<audio id="soundtrack" preload="none" muted loop></audio>
+<button id="sound-toggle" type="button">播放音乐</button>
+<div class="stage">
+
+  <section class="handwriting-panel">
+    <!-- 修改画布中的这句文字即可替换手写祝福 -->
+    <canvas id="handwritten-greeting" role="img">Merry Christmas</canvas>
+  </section>
+
+  <!-- 中间圣诞树 -->
+  <section class="canvas-wrap">
+    <canvas id="scene" role="img" aria-label="3D 粒子圣诞树"></canvas>
+  </section>
+
+  <section class="wish-panel" aria-label="圣诞诗">
+    <div class="poem-window" tabindex="0">
+      <div class="poem-track" id="poem-track">
+        <div class="poem-copy">
+          <p class="wish-to">TO：亲爱的你</p>
+          <p class="wish-salute">圣诞快乐！</p>
+          <p>雪落下来，街声就轻了。<br>
+            玻璃窗上，一盏灯亮得很慢。<br>
+            我把来不及说的话留在灯下，<br>
+            等你路过，等你看见。</p>
+          <p>愿爱与好运在同一条路上，<br>
+            趁晚风还轻，走到你身边。<br>
+            若明天又遇见猜不透的天气，<br>
+            归家的窗，愿还亮着一点暖。</p>
+          <p>愿难捱的夜比想象中短，<br>
+            愿眉目舒展，顺问冬安。<br>
+            这个冬天还有许多未知，<br>
+            而我们，平安就好。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<template id="winter-letter">
+  <dialog id="letter" aria-label="冬日来信">
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <defs>
+        <clipPath id="fold" clipPathUnits="objectBoundingBox">
+          <path d="M0 0H1C.993 .29 .785 .70 .583 .933Q.5 1.03 .417 .933C.215 .70 .007 .29 0 0Z"/>
+        </clipPath>
+      </defs>
+    </svg>
+    <div class="daylight"></div>
+    <div class="parcel">
+      <div class="envelope paper">
+        <div class="lining"></div>
+      </div>
+      <div class="book">
+        <div class="page paper">
+          <div class="note" role="region" aria-label="贺卡内容">
+            <div class="dear">亲爱的你，</div>
+            <div class="message">圣诞快乐！
+
+愿你有灯火可亲，
+有好梦可盼。
+
+新的一年，
+平安，常欢喜。</div>
+            <div class="sign">Kevin</div>
+          </div>
+        </div>
+        <div class="cover">
+          <img class="winter" src="assets/winter.webp" alt="雪夜里亮着灯的小木屋">
+          <div class="verso paper"><svg class="wreath" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div>
+        </div>
+      </div>
+      <div class="pocket">
+        <div class="left paper"></div><div class="right paper"></div>
+        <div class="base"><div class="paper"><span class="recipient"></span></div></div>
+      </div>
+      <div class="flap">
+        <div class="outer"><div class="face paper"></div></div>
+        <div class="lining"></div>
+      </div>
+      <button type="button" class="unseal" aria-label="轻触火漆，拆开这封信" autofocus>
+        <svg class="wax" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="lacquer" x2=".54" y2="1">
+              <stop stop-color="#ff9a78"/><stop offset=".11" stop-color="#bf3120"/><stop offset=".4" stop-color="#790d08"/>
+              <stop offset=".75" stop-color="#b61d14"/><stop offset="1" stop-color="#520605"/>
+            </linearGradient>
+            <radialGradient id="ruby" cx=".34" cy=".22" r=".8">
+              <stop stop-color="#d13825"/><stop offset=".52" stop-color="#a4180d"/><stop offset=".88" stop-color="#8c100b"/><stop offset="1" stop-color="#620905"/>
+            </radialGradient>
+            <path id="stamp" d="M60 4C72 5 79 5 86 11S92 21 100 25C112 30 113 45 114 53S120 67 113 77C110 82 104 83 100 92S92 104 82 109C69 116 58 119 49 114S37 111 28 106S22 98 13 91C4 84 4 76 5 66S0 54 7 40S12 31 17 24C23 14 30 14 40 10S48 3 60 4Z"/>
+            <path id="branch" d="M60 55V32m-10 9 10 9 10-9m-6-5-4 4-4-4M57 55l3-3 3 3"/>
+            <g id="crystal" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <use href="#branch"/><use href="#branch" transform="rotate(60 60 60)"/>
+              <use href="#branch" transform="rotate(120 60 60)"/><use href="#branch" transform="rotate(180 60 60)"/>
+              <use href="#branch" transform="rotate(240 60 60)"/><use href="#branch" transform="rotate(300 60 60)"/>
+              <circle cx="60" cy="60" r="5"/>
+            </g>
+          </defs>
+          <use href="#stamp" fill="#530905" y="2"/>
+          <use href="#stamp" fill="url(#lacquer)"/>
+          <use href="#stamp" fill="url(#ruby)" stroke="#8d1208" transform="translate(2 2) scale(.966)"/>
+          <circle cx="60" cy="61" r="45" stroke="#640703" stroke-width="3" fill="url(#lacquer)"/>
+          <circle cx="60" cy="59" r="44" stroke="url(#lacquer)" stroke-width="4" fill="url(#ruby)"/>
+          <circle cx="60" cy="60" r="36" stroke="#e66447" stroke-width="2" fill="none"/>
+          <circle cx="60" cy="59" r="36" stroke="#730e07" stroke-width="2.5" fill="none"/>
+          <use href="#crystal" stroke="#ec684d" y="1.5"/><use href="#crystal" stroke="#670d06"/>
+          <path d="M15 36q7-16 25-21M87 15l4 5M96 32l6 9M34 28l11-7" fill="none" stroke="#ffd0ae" opacity=".62" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="hint">轻触火漆，拆开这封信</span>
+      </button>
+    </div>
+    <div class="glint"></div>
+    <button type="button" class="continue" hidden><span aria-hidden="true">✦</span> 去看圣诞树</button>
+  </dialog>
+</template>
+<script src="src/moments.js"></script>
+<script src="vendor/hanzi-medians.js"></script>
+<script src="vendor/hershey-latin.js"></script>
+<script src="src/pen.js"></script>
+<script src="src/letter.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="src/hand-control.js?v=hand4"></script>
+<script src="src/interaction.js?v=hand4"></script>
+<script src="src/greeting.js"></script>
+<script src="src/photos.js"></script>
+<script src="src/silver.js"></script>
+<script src="src/fireworks.js"></script>
+<script src="src/tree.js?v=hand4"></script>
+<script src="src/music.js"></script>
+</body>
+</html>

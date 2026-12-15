@@ -1,43 +1,18 @@
-# ===== 私人测试录像（不上传） =====
-*.mp4
-*.mov
-*.avi
-*.mkv
-*.webm
-*.flv
+# Local build output and exported cards
+/generated/
+/圣诞树-手势版.html
+/noel-christmas*.html
+/*.zip
 
-# ===== 个人照片 =====
-# 根目录图片仅供本地"自动上树"使用，属于私人数据，不应提交到公开仓库
-/*.png
-/*.jpg
-/*.jpeg
-/*.gif
-/*.webp
-/*.bmp
-/*.avif
-/*.heic
+# Personal soundtracks
+/assets/*.mp3
+/assets/*.m4a
+/assets/*.wav
+/assets/*.ncm
 
-# 例外：README 封面图（唯一允许提交的根目录图片）
-!/preview.png
-
-# ===== 依赖目录（本项目已把依赖本地化到 vendor/，无需 node_modules） =====
-node_modules/
-
-# ===== 系统与编辑器文件 =====
+# OS and Python
 .DS_Store
 Thumbs.db
 desktop.ini
-.idea/
-.vscode/
-*.swp
-
-# ===== 日志 =====
-*.log
-npm-debug.log*
-
-# ===== 本地工作区数据 =====
-.workbuddy/
-
-# ===== 训练数据备份（含个人手势样本，默认不提交） =====
-*xmas-gesture*.json
-*gesture-data*.json
+__pycache__/
+*.py[cod]
